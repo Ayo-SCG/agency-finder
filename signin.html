@@ -54,7 +54,8 @@ footer{max-width:460px;margin:0 auto;padding:0 16px 32px;font-size:12.5px;color:
     <form id="fUp" hidden>
       <label>Access code<input id="upCode" type="text" autocomplete="off" autocapitalize="characters" required></label>
       <label>Your name<input id="upName" type="text" autocomplete="name" required></label>
-      <label>Company<input id="upCo" type="text" autocomplete="organization"></label>
+      <label>Company name<input id="upCo" type="text" autocomplete="organization" required></label>
+      <label>Company website (optional)<input id="upWeb" type="text" autocomplete="url" placeholder="www.yourcompany.com"></label>
       <label>Email<input id="upEmail" type="email" autocomplete="username" required></label>
       <label>Choose a password (10 characters or more)<input id="upPw" type="password" autocomplete="new-password" minlength="10" required></label>
       <button class="go" type="submit">Create my account</button>
@@ -81,7 +82,7 @@ async function send(path,body,form){
   b.disabled=false;
 }
 $('fIn').addEventListener('submit',e=>{e.preventDefault();send('/api/signin',{email:$('inEmail').value,password:$('inPw').value},e.target);});
-$('fUp').addEventListener('submit',e=>{e.preventDefault();send('/api/signup',{code:$('upCode').value,name:$('upName').value,company:$('upCo').value,email:$('upEmail').value,password:$('upPw').value},e.target);});
+$('fUp').addEventListener('submit',e=>{e.preventDefault();send('/api/signup',{code:$('upCode').value,name:$('upName').value,company:$('upCo').value,website:$('upWeb').value,email:$('upEmail').value,password:$('upPw').value},e.target);});
 const p=new URLSearchParams(location.search);
 if(p.get('code')){tab(true);$('upCode').value=p.get('code');}
 if(p.get('ended'))say('Your access period has ended. Contact Ayo Strategic Consulting Group, LLC to renew.',true);

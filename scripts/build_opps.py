@@ -73,6 +73,13 @@ def main(src, out):
                 "posted": day(pick(row, idx, "PostedDate")),
                 "st": pick(row, idx, "PopState"),
                 "link": link,
+                "pn": pick(row, idx, "PrimaryContactFullname")[:80],
+                "pt": pick(row, idx, "PrimaryContactTitle")[:60],
+                "pe": pick(row, idx, "PrimaryContactEmail")[:120],
+                "pp": pick(row, idx, "PrimaryContactPhone")[:40],
+                "sn": pick(row, idx, "SecondaryContactFullname")[:80],
+                "se": pick(row, idx, "SecondaryContactEmail")[:120],
+                "sp": pick(row, idx, "SecondaryContactPhone")[:40],
             })
             kept += 1
     os.makedirs(os.path.join(out, "opps"), exist_ok=True)

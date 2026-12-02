@@ -51,6 +51,7 @@ async function migrate() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       last_seen TIMESTAMPTZ
     );
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS website TEXT NOT NULL DEFAULT '';
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -110,6 +111,7 @@ function cleanFields(f) {
   }
   return out;
 }
+const cleanSite = (s) => cleanText(s, 160).replace(/^https?:\/\//i, '').replace(/[^A-Za-z0-9.\-\/_~%]/g, '');
 const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 
 function readCookie(req, name) {
@@ -212,7 +214,7 @@ app.get('/healthz', (req, res) => res.json({ ok: true }));
 app.get('/api/me', (req, res) => {
   if (!req.user) return res.status(401).json({ error: 'Please sign in.' });
   const u = req.user;
-  res.json({ email: u.email, name: u.name, company: u.company, isAdmin: u.is_admin, accessUntil: u.access_until });
+  res.json({ email: u.email, name: u.name, company: u.company, website: u.website, isAdmin: u.is_admin, accessUntil: u.access_until });
 });
 
 app.post('/api/signin', async (req, res, next) => {
@@ -239,9 +241,11 @@ app.post('/api/signup', async (req, res, next) => {
     const email = cleanEmail(req.body.email);
     const name = cleanText(req.body.name, 120);
     const company = cleanText(req.body.company, 160);
+    const website = cleanSite(req.body.website);
     const password = String(req.body.password || '');
     const code = cleanText(req.body.code, 60).toUpperCase();
     if (!name) return res.status(400).json({ error: 'Enter your name.' });
+    if (!company) return res.status(400).json({ error: 'Enter your company name.' });
     if (!validEmail(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
     if (password.length < 10) return res.status(400).json({ error: 'Choose a password with 10 characters or more.' });
     if (password.length > 200) return res.status(400).json({ error: 'That password is too long.' });
@@ -263,9 +267,9 @@ app.post('/api/signup', async (req, res, next) => {
     }
     const hash = await bcrypt.hash(password, 11);
     const u = (await client.query(
-      `INSERT INTO users (email, name, company, password_hash, code_used, access_until)
-       VALUES ($1, $2, $3, $4, $5, now() + ($6 || ' days')::interval) RETURNING id`,
-      [email, name, company, hash, code, String(c.access_days)]
+      `INSERT INTO users (email, name, company, password_hash, code_used, access_until, website)
+       VALUES ($1, $2, $3, $4, $5, now() + ($6 || ' days')::interval, $7) RETURNING id`,
+      [email, name, company, hash, code, String(c.access_days), website]
     )).rows[0];
     await client.query('UPDATE access_codes SET uses = uses + 1 WHERE code = $1', [code]);
     await client.query('COMMIT');
@@ -295,6 +299,15 @@ app.post('/api/password', needUser, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+app.post('/api/profile', needUser, async (req, res, next) => {
+  try {
+    const name = cleanText(req.body.name, 120), company = cleanText(req.body.company, 160), website = cleanSite(req.body.website);
+    if (!name) return res.status(400).json({ error: 'Enter your name.' });
+    await q('UPDATE users SET name = $1, company = $2, website = $3 WHERE id = $4', [name, company, website, req.user.id]);
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+});
+
 // Target list, saved to the account.
 app.get('/api/list', needUser, async (req, res, next) => {
   try {
@@ -311,7 +324,8 @@ app.put('/api/list', needUser, async (req, res, next) => {
       note: String(it.note || '').slice(0, 4000),
       f: cleanFields(it.f),
     })) : [];
-    const data = { items, notes: String(b.notes || '').slice(0, 20000) };
+    const pr = b.profile && typeof b.profile === 'object' ? b.profile : {};
+    const data = { items, notes: String(b.notes || '').slice(0, 20000), profile: { company: cleanText(pr.company, 160), name: cleanText(pr.name, 120), website: cleanSite(pr.website) } };
     await q(
       `INSERT INTO lists (user_id, data) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET data = $2, updated_at = now()`,
       [req.user.id, JSON.stringify(data)]

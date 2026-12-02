@@ -279,6 +279,11 @@ nav.steps button[aria-current=step] b{background:#fff;color:var(--teal-deep)}
     <div class="printhead" id="mPrintHead"></div>
     <p class="lede mlede" id="mLede">Tap "Add to my list" on any agency, office, opportunity, or contract. Add your own notes, then print it. The printout is a formatted document with a table for your agencies, your open opportunities, and your contracts ending soon.</p>
     <ol class="mine" id="mList"></ol>
+    <div class="filters" id="pBox" style="margin-bottom:12px">
+      <div class="field"><label for="pCo">Company name on the printout</label><input id="pCo" type="text" autocomplete="organization"></div>
+      <div class="field"><label for="pName">Your name</label><input id="pName" type="text" autocomplete="name"></div>
+      <div class="field"><label for="pWeb">Website (optional)</label><input id="pWeb" type="text" placeholder="www.yourcompany.com"></div>
+    </div>
     <label for="mNotes">General notes</label>
     <textarea id="mNotes" placeholder="Who to call, what to ask, what to do this week"></textarea>
     <div class="pnote" id="mNotesP"></div>
@@ -333,6 +338,8 @@ function listText(){let t='MY TARGET LIST (Agency Finder, Ayo Strategic Consulti
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function nice(d){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?MON[Number(m[2])-1]+' '+Number(m[3])+', '+m[1]:'';}
 function daysLeft(d){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');if(!m)return null;const t=new Date();return Math.round((Date.UTC(m[1],m[2]-1,m[3])-Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);}
+function contact(n,t,e,p){return [[title(n),t].filter(Boolean).join(', '),e?String(e).toLowerCase():'',p].filter(Boolean).join(', ');}
+function pocHtml(n,t,e,p){const a=[];if(n)a.push(esc([title(n),t].filter(Boolean).join(', ')));if(e)a.push('<a href="mailto:'+esc(e)+'">'+esc(String(e).toLowerCase())+'</a>');if(p)a.push(esc(p));return a.join('  ·  ');}
 function fillSel(id,all,vals){const el=$(id);el.innerHTML='<option value="">'+all+'</option>'+vals.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');}
 function uniq(key,blank){const m={};opps.forEach(o=>{m[o[key]||blank]=1;});return Object.keys(m).sort();}
 function renderOpps(){
@@ -343,12 +350,15 @@ function renderOpps(){
     let h='<li><a class="t" href="'+esc(o.link)+'" target="_blank" rel="noopener">'+esc(o.t)+'</a>';
     if(who)h+='<span class="who">'+esc(who)+'</span>';
     if(o.sol)h+='<span class="desc"><b>Solicitation number:</b> '+esc(o.sol)+'</span>';
+    const poc=contact(o.pn,o.pt,o.pe,o.pp),poc2=contact(o.sn,'',o.se,o.sp);
+    if(poc)h+='<span class="desc"><b>Point of contact:</b> '+pocHtml(o.pn,o.pt,o.pe,o.pp)+'</span>';
+    if(poc2)h+='<span class="desc"><b>Second contact:</b> '+pocHtml(o.sn,'',o.se,o.sp)+'</span>';
     h+='<span class="pills">';
     if(o.type)h+='<span class="pill">'+esc(o.type)+'</span>';
     if(o.sa)h+='<span class="pill sa">'+esc(o.sa)+'</span>';
     if(o.st)h+='<span class="pill">'+esc(o.st)+'</span>';
     h+=dl===null?'<span class="pill">No deadline listed</span>':'<span class="pill '+(dl<=7?'soon':'due')+'">Due '+nice(o.due)+' ('+(dl===0?'today':dl===1?'1 day left':dl+' days left')+')</span>';
-    h+=svBtn('Opportunity',o.t,[o.sol?'Solicitation number '+o.sol:'',who,o.type,o.sa,dl===null?'':'Due '+nice(o.due)].filter(Boolean).join(', '),o.link,{sol:o.sol||'',who:who,type:o.type||'',sa:o.sa||'',due:dl===null?'':nice(o.due)});
+    h+=svBtn('Opportunity',o.t,[o.sol?'Solicitation number '+o.sol:'',who,o.type,o.sa,dl===null?'':'Due '+nice(o.due),poc?'Point of contact '+poc:''].filter(Boolean).join(', '),o.link,{sol:o.sol||'',who:who,type:o.type||'',sa:o.sa||'',due:dl===null?'':nice(o.due),poc:[poc,poc2].filter(Boolean).join(' / ')});
     return h+'</span></li>';}).join('')||'<li><p class="empty">No open notices match these filters.</p></li>';
   $('oMore').hidden=rows.length<=oShown;
   $('oMore').textContent='Show the next '+Math.min(25,Math.max(0,rows.length-oShown))+' ('+Math.max(0,rows.length-oShown)+' more not shown yet)';
@@ -433,7 +443,7 @@ function cxRow(x){
   if(sol)h+='<span class="desc"><b>Last solicitation number:</b> '+esc(sol)+'</span>';
   h+='<span class="links">';
   if(sol){const k='sfm%5BsimpleSearch%5D%5BkeywordTags%5D%5B0%5D%5B';
-    h+='<a class="solx" data-s="'+esc(sol)+'" target="_blank" rel="noopener" href="https://sam.gov/search/?index=opp&page=1&pageSize=25&sort=-modifiedDate&sfm%5BsimpleSearch%5D%5BkeywordRadio%5D=ALL&'+k+'key%5D='+encodeURIComponent(sol)+'&'+k+'value%5D='+encodeURIComponent(sol)+'&sfm%5Bstatus%5D%5Bis_active%5D=true&sfm%5Bstatus%5D%5Bis_inactive%5D=true">Open the last solicitation on SAM.gov</a>';}
+    h+='<a class="solx" data-s="'+esc(sol)+'" target="_blank" rel="noopener" href="https://sam.gov/search/?index=opp&page=1&pageSize=25&sort=-modifiedDate&sfm%5BsimpleSearch%5D%5BkeywordRadio%5D=ALL&'+k+'key%5D='+encodeURIComponent(sol)+'&'+k+'value%5D='+encodeURIComponent(sol)+'&sfm%5Bstatus%5D%5Bis_active%5D=true&sfm%5Bstatus%5D%5Bis_inactive%5D=true">Open the last solicitation on SAM.gov</a><span class="who">The contracting officer or specialist is listed on that notice under Contact Information.</span>';}
   else h+='<span class="who">No solicitation number was reported for this contract.</span>';
   h+=svBtn('Contract',name,[who,'Current period ends '+nice(end),more?'with all options '+nice(pot):'no option years left',money(amt)+' so far',sa,sol?'Last solicitation '+sol:''].filter(Boolean).join(', '),link,{holder:title(x['Recipient Name']),id:x['Award ID'],who:who,end:nice(end),pot:more?nice(pot):'No option years left',amt:money(amt)+(ceil>amt&&money(ceil)!==money(amt)?', up to '+money(ceil):''),sa:sa,sol:sol});
   return h+'</span></li>';
@@ -501,6 +511,9 @@ function showStep(n,scroll){
   try{history.replaceState(null,'','#'+(curCode||'')+'.'+n);}catch(e){}
   if(scroll){const t=document.querySelector('nav.steps');if(t&&!$('out').hidden)t.scrollIntoView({block:'start'});else window.scrollTo(0,0);}
 }
+function prof(){const p=mine.profile||{};return {company:(p.company||'').trim(),name:(p.name||'').trim(),website:(p.website||'').trim()};}
+function fillProf(){const p=prof();$('pCo').value=p.company;$('pName').value=p.name;$('pWeb').value=p.website;}
+let profTimer=null;
 function buildPrint(){
   const d=new Date(),when=MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
   const f=it=>it.f||{},nt=it=>'<td class="nt">'+esc(it.note||'')+'</td>';
@@ -511,15 +524,15 @@ function buildPrint(){
   const ag=of('Agency').concat(of('Office'));
   if(ag.length)h+=sec('Target agencies and offices')+'<p>The agencies and buying offices you chose, with what each spent on contracts in your code.</p>'+tbl(['Agency or office','Type','NAICS code','Fiscal year','Contract dollars','To small businesses','My notes'],[24,8,9,8,11,11,29],ag.map(it=>'<tr>'+cell(it.name)+cell(it.kind==='Agency'?'Agency':'Buying office')+(it.f?cell(f(it).naics)+cell(f(it).fy)+cell(f(it).dollars)+cell(f(it).sb||'None reported'):'<td colspan="4">'+esc(it.detail)+'</td>')+nt(it)+'</tr>'));
   const op=of('Opportunity');
-  if(op.length)h+=sec('Open opportunities')+'<p>Notices that were open on SAM.gov when you added them. Check SAM.gov for amendments before you respond.</p>'+tbl(['Title','Solicitation number','Agency and office','Notice type','Set aside','Response due','My notes'],[22,13,18,9,10,9,19],op.map(it=>'<tr>'+cell(it.name)+(it.f&&(f(it).who||f(it).sol)?cell(f(it).sol||'Not listed')+cell(f(it).who)+cell(f(it).type)+cell(f(it).sa||'None')+cell(f(it).due||'Not listed'):'<td colspan="5">'+esc(it.detail)+'</td>')+nt(it)+'</tr>'));
+  if(op.length)h+=sec('Open opportunities')+'<p>Notices that were open on SAM.gov when you added them. Check SAM.gov for amendments before you respond.</p>'+tbl(['Title','Solicitation number','Agency and office','Notice type','Set aside','Response due','Point of contact','My notes'],[18,11,15,8,8,8,17,15],op.map(it=>'<tr>'+cell(it.name)+(it.f&&(f(it).who||f(it).sol)?cell(f(it).sol||'Not listed')+cell(f(it).who)+cell(f(it).type)+cell(f(it).sa||'None')+cell(f(it).due||'Not listed')+cell(f(it).poc||'See the notice on SAM.gov'):'<td colspan="6">'+esc(it.detail)+'</td>')+nt(it)+'</tr>'));
   const cx=of('Contract');
   if(cx.length)h+=sec('Contracts ending soon')+'<p>Contracts in place today that are coming to an end. Plan from the date with all options, and expect the next solicitation before that date.</p>'+tbl(['Current contractor','Contract number','Buying office','Current period ends','With all options','Value','Set aside','Last solicitation number','My notes'],[14,11,14,9,9,10,9,11,13],cx.map(it=>'<tr>'+(it.f&&f(it).id?cell(f(it).holder)+cell(f(it).id)+cell(f(it).who)+cell(f(it).end)+cell(f(it).pot)+cell(f(it).amt)+cell(f(it).sa||'None')+cell(f(it).sol||'Not reported'):cell(it.name)+'<td colspan="7">'+esc(it.detail)+'</td>')+nt(it)+'</tr>'));
   if(!mine.items.length)h+='<p>Your target list is empty. Add agencies, offices, opportunities, and contracts from Steps 1 to 3, then print again.</p>';
   h+=sec('General notes')+'<div class="lines">'+esc(mine.notes||'')+'</div>';
-  const who=ME?[ME.name,ME.company].filter(Boolean).join(', '):'';
-  $('printdoc').innerHTML='<div class="band"><div><div class="co">Ayo Strategic Consulting Group, LLC</div><div class="tg">A fractional contracting team for government contractors</div></div><div class="rt"><b>TARGET LIST</b>'+when+'<br>ayoscg.com</div></div><div class="strp"><i style="background:#D4E056"></i><i style="background:#E4C786"></i><i style="background:#5E8894"></i></div>'
-    +'<h1>My Federal Target List</h1><p class="sub">'+(who?'Prepared for '+esc(who)+'. ':'')+'Built with the Agency Finder. '+when+'.</p>'+h
-    +'<div class="ft"><span>Sources: USAspending.gov and SAM.gov. For market research. It does not predict future awards.</span><span>© 2026 Ayo Strategic Consulting Group, LLC. All rights reserved.</span></div>';
+  const pr=prof(),site=pr.website.replace(/^https?:\/\//i,'');
+  $('printdoc').innerHTML='<div class="band"><div><div class="co">'+esc(pr.company||pr.name||'Federal Target List')+'</div><div class="tg">'+esc([pr.company?pr.name:'',site].filter(Boolean).join('  ·  '))+'</div></div><div class="rt"><b>FEDERAL TARGET LIST</b>'+when+(site?'<br>'+esc(site):'')+'</div></div><div class="strp"><i style="background:#D4E056"></i><i style="background:#E4C786"></i><i style="background:#5E8894"></i></div>'
+    +'<h1>Federal Target List</h1><p class="sub">'+(pr.company||pr.name?'Prepared by '+esc([pr.name,pr.company].filter(Boolean).join(', '))+'. ':'')+when+'.</p>'+h
+    +'<div class="ft"><span>Sources: USAspending.gov and SAM.gov, through the Agency Finder. For market research. It does not predict future awards.</span><span>© 2026 Ayo Strategic Consulting Group, LLC. All rights reserved.</span></div>';
 }
 function setMsg(t,err){const m=$('msg');m.textContent=t||'';m.className='hint'+(err?' err':'');}
 
@@ -632,17 +645,19 @@ document.addEventListener('click',e=>{
   else if(b.id==='mCopy'){const done=ok=>{b.textContent=ok?'Copied':'Copy did not work. Use Print.';setTimeout(()=>{b.textContent='Copy my list';},2500);};
     track('copy');try{navigator.clipboard.writeText(listText()).then(()=>done(true),()=>done(false));}catch(err){done(false);}}
   else if(b.id==='mClear'){if(!clearArmed){clearArmed=true;b.textContent='Tap again to clear everything';setTimeout(()=>{clearArmed=false;b.textContent='Clear my list';},4000);}
-    else{clearArmed=false;b.textContent='Clear my list';mine={items:[],notes:''};$('mNotes').value='';renderMine();persist();document.querySelectorAll('button.sv.on').forEach(x=>{x.classList.remove('on');x.textContent='Add to my list';});}}
+    else{clearArmed=false;b.textContent='Clear my list';mine={items:[],notes:'',profile:mine.profile};$('mNotes').value='';renderMine();persist();document.querySelectorAll('button.sv.on').forEach(x=>{x.classList.remove('on');x.textContent='Add to my list';});}}
 });
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='mNotes'){mine.notes=t.value;$('mNotesP').textContent=t.value;persist();}
+  else if(t.id==='pCo'||t.id==='pName'||t.id==='pWeb'){mine.profile={company:$('pCo').value,name:$('pName').value,website:$('pWeb').value};persist();
+    if(SERVER&&$('pName').value.trim()){clearTimeout(profTimer);profTimer=setTimeout(()=>{fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(mine.profile)}).catch(()=>{});},900);}}
   else if(t.tagName==='TEXTAREA'&&t.dataset.i!==undefined){const it=mine.items[Number(t.dataset.i)];if(it){it.note=t.value;t.nextElementSibling.textContent=t.value;persist();}}
 });
 document.addEventListener('click',e=>{const a=e.target.closest('a.solx');if(a)track('solicitation',a.dataset.s);});
 $('cxOpt').addEventListener('change',()=>{if(cxRows.length)cxRender();});
 $('cxAg').addEventListener('change',e=>{if(e.target.dataset)delete e.target.dataset.auto;});
 renderMine();storeNote();
-const useList=v=>{if(v&&v.items){mine=v;$('mNotes').value=mine.notes||'';renderMine();}};
+const useList=v=>{if(v&&v.items){mine=v;$('mNotes').value=mine.notes||'';renderMine();fillProf();}};
 const local=()=>dbGet().then(useList,()=>{storeOK=false;storeNote();});
 /* When this page is served by the Agency Finder server, people are signed in and their list lives in their account. On a plain file host it runs open, as before. */
 const ready=fetch('/api/me',{headers:{Accept:'application/json'}}).then(r=>r.ok&&/json/.test(r.headers.get('content-type')||'')?r.json():null).catch(()=>null).then(async me=>{
@@ -653,7 +668,8 @@ const ready=fetch('/api/me',{headers:{Accept:'application/json'}}).then(r=>r.ok&
     if(v&&v.items&&(v.items.length||v.notes))useList(v);
     else{await local();if(mine.items.length||mine.notes)saveRemote().catch(()=>{});}
   }catch(e){storeOK=false;}
-  storeNote();
+  const p0=prof();if(!p0.company&&!p0.name)mine.profile={company:me.company||'',name:me.name||'',website:me.website||''};
+  fillProf();storeNote();
 });
 for(let y=LAST_FY;y>=LAST_FY-2;y--){const o=document.createElement('option');o.value=y;o.textContent='FY '+y;$('fy').appendChild(o);}
 $('q').addEventListener('input',e=>suggest(e.target.value.trim()));

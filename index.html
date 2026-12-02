@@ -120,12 +120,39 @@ nav.steps b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--teal-de
 .nextstep{display:flex;justify-content:flex-end;margin-top:14px}
 .nextstep a{text-decoration:none;font-weight:600;padding:10px 16px;border-radius:8px;background:var(--teal-deep);color:#fff}
 [hidden]{display:none!important}
+#printdoc{display:none}
+nav.steps button{display:flex;gap:10px;align-items:center;text-align:left;font:inherit;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:600;font-size:14px;line-height:1.25;color:var(--ink);cursor:pointer}
+nav.steps button:hover{border-color:var(--teal)}
+nav.steps button[aria-current=step]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+nav.steps button[aria-current=step] b{background:#fff;color:var(--teal-deep)}
+.stepnav{display:flex;justify-content:space-between;gap:10px;margin-top:4px;margin-bottom:18px}
+.stepnav button{font:inherit;font-weight:600;padding:11px 18px;border-radius:8px;border:1.5px solid var(--teal-deep);background:#fff;color:var(--teal-deep);cursor:pointer}
+.stepnav button.fwd{background:var(--teal-deep);color:#fff;margin-left:auto}
 @media print{
-  .top p,.acct,main>section:first-child,#out,footer p:not(:last-child),.next,button.rm,textarea,.mlede,label[for=mNotes]{display:none!important}
-  body{background:#fff}.card{border:0;padding:0}
-  .printhead{display:block;font-size:13px;color:#333;margin-bottom:10px}
-  .pnote{display:block;white-space:pre-wrap;border-left:3px solid #999;padding-left:10px}
-  ol.mine li{break-inside:avoid}
+  @page{size:letter landscape;margin:.55in}
+  body>*:not(#printdoc){display:none!important}
+  body{background:#fff}
+  #printdoc{display:block;font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#1F2A37;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printdoc .band{display:flex;justify-content:space-between;align-items:center;background:#5E8894;color:#fff;padding:12px 14px}
+  #printdoc .band .co{font-size:15pt;font-weight:700}
+  #printdoc .band .tg{font-size:8.5pt}
+  #printdoc .band .rt{text-align:right;font-size:8.5pt}
+  #printdoc .band .rt b{display:block;font-size:7.5pt;letter-spacing:.06em}
+  #printdoc .strp{display:flex;height:4px;margin-bottom:14px}
+  #printdoc .strp i{flex:1}
+  #printdoc h1{font-size:15pt;margin:0 0 2px}
+  #printdoc .sub{font-size:9.5pt;font-weight:700;color:#5E8894;margin:0 0 10px}
+  #printdoc h2{font-size:12pt;color:#5E8894;margin:14px 0 5px;break-after:avoid}
+  #printdoc p{margin:0 0 6px}
+  #printdoc table{width:100%;border-collapse:collapse;font-size:8.5pt;table-layout:fixed}
+  #printdoc th{background:#5E8894;color:#fff;text-align:left;padding:4px 6px;font-weight:700;border:.5pt solid #5E8894}
+  #printdoc td{padding:4px 6px;border:.5pt solid #D1D5DB;vertical-align:top;overflow-wrap:anywhere}
+  #printdoc tr{break-inside:avoid}
+  #printdoc tbody tr:nth-child(even) td{background:#F5F7FA}
+  #printdoc .nt{white-space:pre-wrap}
+  #printdoc .lines{border:.5pt solid #D1D5DB;min-height:60px;padding:6px;white-space:pre-wrap}
+  #printdoc .ft{margin-top:16px;background:#E4E8EC;padding:6px 10px;font-size:8pt;display:flex;justify-content:space-between;color:#6B7280}
+  #printdoc .ft span:first-child{color:#1F2A37}
 }
 @media (max-width:480px){.top h1{font-size:23px}.field.fy{flex:1 1 120px}button.go{flex:1 1 100%}.trend span.v{display:none}}
 @media (prefers-reduced-motion:no-preference){.bar i,.trend i{transition:width .35s ease,height .35s ease}}
@@ -159,11 +186,12 @@ nav.steps b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--teal-de
 
   <div id="out" hidden>
     <nav class="steps" aria-label="Steps">
-      <a href="#s1"><b>1</b>Find your agencies</a>
-      <a href="#s2"><b>2</b>See what is open now</a>
-      <a href="#s3"><b>3</b>Find contracts ending soon</a>
-      <a href="#mine"><b>4</b>Build your target list</a>
+      <button type="button" data-step="1"><b>1</b>Find your agencies</button>
+      <button type="button" data-step="2"><b>2</b>See what is open now</button>
+      <button type="button" data-step="3"><b>3</b>Find contracts ending soon</button>
+      <button type="button" data-step="4"><b>4</b>Build your target list</button>
     </nav>
+    <div class="pg" data-pg="1">
     <section class="card" style="margin-bottom:18px">
       <div class="code" id="rCode"></div>
       <div class="title" id="rTitle"></div>
@@ -197,6 +225,10 @@ nav.steps b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--teal-de
       </section>
     </div>
 
+    <div class="stepnav"><button type="button" class="fwd" data-step="2">Next: see what is open now</button></div>
+    </div>
+
+    <div class="pg" data-pg="2" hidden>
     <section class="card" id="s2" style="margin-bottom:18px">
       <div class="stepno">STEP 2</div>
       <h2>Open opportunities right now</h2>
@@ -208,9 +240,17 @@ nav.steps b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--teal-de
       </div>
       <ol class="opps" id="oList"></ol>
       <button class="more" id="oMore" type="button" hidden>Show more</button>
-      <div class="nextstep"><a href="#s3">Next step: contracts ending soon</a></div>
     </section>
 
+    <section class="card" style="margin-bottom:18px">
+      <h2>Go to the source</h2>
+      <p class="lede">Check the full notice list on SAM.gov and the spending detail behind these numbers.</p>
+      <div class="next" id="rNext"></div>
+    </section>
+    <div class="stepnav"><button type="button" data-step="1">Back: your agencies</button><button type="button" class="fwd" data-step="3">Next: contracts ending soon</button></div>
+    </div>
+
+    <div class="pg" data-pg="3" hidden>
     <section class="card" id="s3" style="margin-bottom:18px">
       <div class="stepno">STEP 3</div>
       <h2>Contracts ending soon at your target agencies</h2>
@@ -226,28 +266,25 @@ nav.steps b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--teal-de
       <p class="hint" id="cxMeta" role="status" aria-live="polite">Pick your agencies, then choose Find contracts. Each contract shows its last solicitation number and a link to open that solicitation.</p>
       <ol class="opps" id="cxList"></ol>
       <button class="more" id="cxMore" type="button" hidden>Check more contracts</button>
-      <div class="nextstep"><a href="#mine">Next step: build your target list</a></div>
     </section>
+    <div class="stepnav"><button type="button" data-step="2">Back: what is open now</button><button type="button" class="fwd" data-step="4">Next: build your target list</button></div>
+    </div>
 
-    <section class="card">
-      <h2>Go to the source</h2>
-      <p class="lede">Check the full notice list on SAM.gov and the spending detail behind these numbers.</p>
-      <div class="next" id="rNext"></div>
-    </section>
+
   </div>
 
-  <section class="card" id="mine">
+  <section class="card" id="mine" hidden>
     <div class="stepno">STEP 4</div>
     <h2>My target list</h2>
     <div class="printhead" id="mPrintHead"></div>
-    <p class="lede mlede" id="mLede">Tap "Add to my list" on any agency, office, opportunity, or contract. Add your own notes, then print it or copy it to take with you.</p>
+    <p class="lede mlede" id="mLede">Tap "Add to my list" on any agency, office, opportunity, or contract. Add your own notes, then print it. The printout is a formatted document with a table for your agencies, your open opportunities, and your contracts ending soon.</p>
     <ol class="mine" id="mList"></ol>
     <label for="mNotes">General notes</label>
     <textarea id="mNotes" placeholder="Who to call, what to ask, what to do this week"></textarea>
     <div class="pnote" id="mNotesP"></div>
     <p class="hint" id="mStore"></p>
     <div class="next">
-      <button class="primary" id="mPrint" type="button">Print or save as PDF</button>
+      <button class="primary" id="mPrint" type="button">Print my target list</button>
       <button id="mCopy" type="button">Copy my list</button>
       <button id="mClear" type="button">Clear my list</button>
     </div>
@@ -259,6 +296,7 @@ nav.steps b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--teal-de
   <p>This tool is for market research and training. It does not predict future awards.</p>
   <p>&copy; 2026 Ayo Strategic Consulting Group, LLC. All rights reserved.</p>
 </footer>
+<div id="printdoc"></div>
 
 <script>
 let API='https://api.usaspending.gov/api/v2',SERVER=false,ME=null;
@@ -271,8 +309,8 @@ let seq=0,sugTimer=null,lastSugg=[];
 let oppIndex=null,opps=[],oShown=25,oWhen='';
 let curCode='',curFy='',mine={items:[],notes:''},storeOK=true,clearArmed=false;
 const keyOf=(k,n)=>k+'|'+n+'|'+(k==='Opportunity'?'':curCode);
-function svBtn(kind,name,detail,link){const on=mine.items.some(i=>i.key===keyOf(kind,name));
-  return '<button type="button" class="sv'+(on?' on':'')+'" data-k="'+esc(kind)+'" data-n="'+esc(name)+'" data-d="'+esc(detail)+'" data-l="'+esc(link)+'">'+(on?'On my list':'Add to my list')+'</button>';}
+function svBtn(kind,name,detail,link,f){const on=mine.items.some(i=>i.key===keyOf(kind,name));
+  return '<button type="button" class="sv'+(on?' on':'')+'" data-k="'+esc(kind)+'" data-n="'+esc(name)+'" data-d="'+esc(detail)+'" data-l="'+esc(link)+'" data-f="'+esc(JSON.stringify(f||{}))+'">'+(on?'On my list':'Add to my list')+'</button>';}
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('ayo-agency-finder',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function dbGet(){const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get('list');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
 async function dbSet(v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'list');t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});}
@@ -310,7 +348,7 @@ function renderOpps(){
     if(o.sa)h+='<span class="pill sa">'+esc(o.sa)+'</span>';
     if(o.st)h+='<span class="pill">'+esc(o.st)+'</span>';
     h+=dl===null?'<span class="pill">No deadline listed</span>':'<span class="pill '+(dl<=7?'soon':'due')+'">Due '+nice(o.due)+' ('+(dl===0?'today':dl===1?'1 day left':dl+' days left')+')</span>';
-    h+=svBtn('Opportunity',o.t,[o.sol?'Solicitation number '+o.sol:'',who,o.type,o.sa,dl===null?'':'Due '+nice(o.due)].filter(Boolean).join(', '),o.link);
+    h+=svBtn('Opportunity',o.t,[o.sol?'Solicitation number '+o.sol:'',who,o.type,o.sa,dl===null?'':'Due '+nice(o.due)].filter(Boolean).join(', '),o.link,{sol:o.sol||'',who:who,type:o.type||'',sa:o.sa||'',due:dl===null?'':nice(o.due)});
     return h+'</span></li>';}).join('')||'<li><p class="empty">No open notices match these filters.</p></li>';
   $('oMore').hidden=rows.length<=oShown;
   $('oMore').textContent='Show the next '+Math.min(25,Math.max(0,rows.length-oShown))+' ('+Math.max(0,rows.length-oShown)+' more not shown yet)';
@@ -397,7 +435,7 @@ function cxRow(x){
   if(sol){const k='sfm%5BsimpleSearch%5D%5BkeywordTags%5D%5B0%5D%5B';
     h+='<a class="solx" data-s="'+esc(sol)+'" target="_blank" rel="noopener" href="https://sam.gov/search/?index=opp&page=1&pageSize=25&sort=-modifiedDate&sfm%5BsimpleSearch%5D%5BkeywordRadio%5D=ALL&'+k+'key%5D='+encodeURIComponent(sol)+'&'+k+'value%5D='+encodeURIComponent(sol)+'&sfm%5Bstatus%5D%5Bis_active%5D=true&sfm%5Bstatus%5D%5Bis_inactive%5D=true">Open the last solicitation on SAM.gov</a>';}
   else h+='<span class="who">No solicitation number was reported for this contract.</span>';
-  h+=svBtn('Contract',name,[who,'Current period ends '+nice(end),more?'with all options '+nice(pot):'no option years left',money(amt)+' so far',sa,sol?'Last solicitation '+sol:''].filter(Boolean).join(', '),link);
+  h+=svBtn('Contract',name,[who,'Current period ends '+nice(end),more?'with all options '+nice(pot):'no option years left',money(amt)+' so far',sa,sol?'Last solicitation '+sol:''].filter(Boolean).join(', '),link,{holder:title(x['Recipient Name']),id:x['Award ID'],who:who,end:nice(end),pot:more?nice(pot):'No option years left',amt:money(amt)+(ceil>amt&&money(ceil)!==money(amt)?', up to '+money(ceil):''),sa:sa,sol:sol});
   return h+'</span></li>';
 }
 function cxRender(){
@@ -454,6 +492,35 @@ const cat=(c,code,fy,sb,limit)=>post('/search/spending_by_category/'+c+'/',{filt
 const overTime=(code,sb)=>post('/search/spending_over_time/',{group:'fiscal_year',filters:filters(code,LAST_FY-5,LAST_FY,sb)}).then(j=>j.results||[]);
 function byYear(rows){const m={};rows.forEach(r=>{m[r.time_period.fiscal_year]=Number(r.aggregated_amount)||0;});return m;}
 
+let curStep=1;
+function showStep(n,scroll){
+  curStep=n=Math.min(4,Math.max(1,Number(n)||1));
+  document.querySelectorAll('.pg').forEach(e=>{e.hidden=Number(e.dataset.pg)!==n;});
+  $('mine').hidden=n!==4&&!$('out').hidden;
+  document.querySelectorAll('nav.steps button').forEach(b=>{if(Number(b.dataset.step)===n)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+  try{history.replaceState(null,'','#'+(curCode||'')+'.'+n);}catch(e){}
+  if(scroll){const t=document.querySelector('nav.steps');if(t&&!$('out').hidden)t.scrollIntoView({block:'start'});else window.scrollTo(0,0);}
+}
+function buildPrint(){
+  const d=new Date(),when=MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
+  const f=it=>it.f||{},nt=it=>'<td class="nt">'+esc(it.note||'')+'</td>';
+  const of=k=>mine.items.filter(i=>i.kind===k);
+  const tbl=(heads,widths,rows)=>'<table><colgroup>'+widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+  const cell=v=>'<td>'+esc(v||'')+'</td>';
+  let n=0,h='';const sec=t=>'<h2>'+(++n)+'. '+t+'</h2>';
+  const ag=of('Agency').concat(of('Office'));
+  if(ag.length)h+=sec('Target agencies and offices')+'<p>The agencies and buying offices you chose, with what each spent on contracts in your code.</p>'+tbl(['Agency or office','Type','NAICS code','Fiscal year','Contract dollars','To small businesses','My notes'],[24,8,9,8,11,11,29],ag.map(it=>'<tr>'+cell(it.name)+cell(it.kind==='Agency'?'Agency':'Buying office')+(it.f?cell(f(it).naics)+cell(f(it).fy)+cell(f(it).dollars)+cell(f(it).sb||'None reported'):'<td colspan="4">'+esc(it.detail)+'</td>')+nt(it)+'</tr>'));
+  const op=of('Opportunity');
+  if(op.length)h+=sec('Open opportunities')+'<p>Notices that were open on SAM.gov when you added them. Check SAM.gov for amendments before you respond.</p>'+tbl(['Title','Solicitation number','Agency and office','Notice type','Set aside','Response due','My notes'],[22,13,18,9,10,9,19],op.map(it=>'<tr>'+cell(it.name)+(it.f&&(f(it).who||f(it).sol)?cell(f(it).sol||'Not listed')+cell(f(it).who)+cell(f(it).type)+cell(f(it).sa||'None')+cell(f(it).due||'Not listed'):'<td colspan="5">'+esc(it.detail)+'</td>')+nt(it)+'</tr>'));
+  const cx=of('Contract');
+  if(cx.length)h+=sec('Contracts ending soon')+'<p>Contracts in place today that are coming to an end. Plan from the date with all options, and expect the next solicitation before that date.</p>'+tbl(['Current contractor','Contract number','Buying office','Current period ends','With all options','Value','Set aside','Last solicitation number','My notes'],[14,11,14,9,9,10,9,11,13],cx.map(it=>'<tr>'+(it.f&&f(it).id?cell(f(it).holder)+cell(f(it).id)+cell(f(it).who)+cell(f(it).end)+cell(f(it).pot)+cell(f(it).amt)+cell(f(it).sa||'None')+cell(f(it).sol||'Not reported'):cell(it.name)+'<td colspan="7">'+esc(it.detail)+'</td>')+nt(it)+'</tr>'));
+  if(!mine.items.length)h+='<p>Your target list is empty. Add agencies, offices, opportunities, and contracts from Steps 1 to 3, then print again.</p>';
+  h+=sec('General notes')+'<div class="lines">'+esc(mine.notes||'')+'</div>';
+  const who=ME?[ME.name,ME.company].filter(Boolean).join(', '):'';
+  $('printdoc').innerHTML='<div class="band"><div><div class="co">Ayo Strategic Consulting Group, LLC</div><div class="tg">A fractional contracting team for government contractors</div></div><div class="rt"><b>TARGET LIST</b>'+when+'<br>ayoscg.com</div></div><div class="strp"><i style="background:#D4E056"></i><i style="background:#E4C786"></i><i style="background:#5E8894"></i></div>'
+    +'<h1>My Federal Target List</h1><p class="sub">'+(who?'Prepared for '+esc(who)+'. ':'')+'Built with the Agency Finder. '+when+'.</p>'+h
+    +'<div class="ft"><span>Sources: USAspending.gov and SAM.gov. For market research. It does not predict future awards.</span><span>© 2026 Ayo Strategic Consulting Group, LLC. All rights reserved.</span></div>';
+}
 function setMsg(t,err){const m=$('msg');m.textContent=t||'';m.className='hint'+(err?' err':'');}
 
 function rankList(el,rows,opt){
@@ -472,7 +539,7 @@ function rankList(el,rows,opt){
       const sb=opt.sbMap[r.name]||0,p=pct(sb,amt);
       h+='<span class="sbn">'+(sb>0?'<b>'+p+'% to small businesses</b> ('+money(sb)+')':'No small business dollars reported')+'</span>';
     }
-    if(opt.kind)h+='<span class="act">'+svBtn(opt.kind,r.name,money(amt)+' in contracts under NAICS '+curCode+', fiscal year '+curFy+(opt.sbMap&&opt.sbMap[r.name]>0?', '+pct(opt.sbMap[r.name],amt)+'% to small businesses':''),link||'')+'</span>';
+    if(opt.kind)h+='<span class="act">'+svBtn(opt.kind,r.name,money(amt)+' in contracts under NAICS '+curCode+', fiscal year '+curFy+(opt.sbMap&&opt.sbMap[r.name]>0?', '+pct(opt.sbMap[r.name],amt)+'% to small businesses':''),link||'',{dollars:money(amt),fy:String(curFy),naics:curCode,sb:opt.sbMap&&opt.sbMap[r.name]>0?pct(opt.sbMap[r.name],amt)+'%':''})+'</span>';
     return h+'</li>';
   }).join('');
 }
@@ -498,7 +565,7 @@ async function run(code){
     const yAll=byYear(tAll),ySB=byYear(tSB),total=yAll[fy]||0,sbTotal=ySB[fy]||0;
     const desc=ref&&ref.results&&ref.results[0]?ref.results[0].naics_description:'';
     if(!ag.length&&!(total>0)){
-      $('out').hidden=true;
+      $('out').hidden=true;showStep(curStep);
       setMsg('No contract spending found under '+code+' in fiscal year '+fy+'. Check the code, try a keyword, or pick another year.',true);
       return;
     }
@@ -529,9 +596,10 @@ async function run(code){
     $('rNext').innerHTML=next;
     $('out').hidden=false;
     setMsg('Showing fiscal year '+fy+' for NAICS '+code+'. Pulled live from USAspending just now.');
-    try{history.replaceState(null,'','#'+code);}catch(e){}
+    showStep(curStep);
   }catch(e){
     if(my!==seq)return;
+    showStep(curStep);
     setMsg('Could not reach USAspending. Check your internet connection and try again. ('+(e&&e.message?e.message:e)+')',true);
   }
 }
@@ -553,10 +621,11 @@ function suggest(text){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('sv')){const key=keyOf(b.dataset.k,b.dataset.n),at=mine.items.findIndex(i=>i.key===key);
-    if(at>=0)mine.items.splice(at,1);else mine.items.push({key:key,kind:b.dataset.k,name:b.dataset.n,detail:b.dataset.d,link:b.dataset.l,note:''});
+    if(at>=0)mine.items.splice(at,1);else {let f={};try{f=JSON.parse(b.dataset.f||'{}');}catch(err){}mine.items.push({key:key,kind:b.dataset.k,name:b.dataset.n,detail:b.dataset.d,link:b.dataset.l,note:'',f:f});}
     b.classList.toggle('on',at<0);b.textContent=at<0?'On my list':'Add to my list';renderMine();persist();if(b.dataset.k==='Agency'||b.dataset.k==='Office')cxChoices();}
   else if(b.classList.contains('rm')){mine.items.splice(Number(b.dataset.i),1);renderMine();persist();document.querySelectorAll('button.sv.on').forEach(x=>{if(!mine.items.some(i=>i.key===keyOf(x.dataset.k,x.dataset.n))){x.classList.remove('on');x.textContent='Add to my list';}});}
-  else if(b.id==='mPrint'){track('print');try{window.print();}catch(err){}}
+  else if(b.id==='mPrint'){track('print');buildPrint();try{window.print();}catch(err){}}
+  else if(b.dataset.step){showStep(b.dataset.step,true);}
   else if(b.id==='cxGo'){findContracts();}
   else if(b.id==='cxMore'){cxMoreRows(cxSeq);}
   else if(b.id==='signout'){fetch('/api/signout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(()=>{location.href='/signin';},()=>{location.href='/signin';});}
@@ -599,7 +668,8 @@ $('f').addEventListener('submit',e=>{
   else if(lastSugg.length)run(lastSugg[0].naics);
   else setMsg('Type a NAICS code (2 to 6 digits) or a keyword, then pick one of the suggestions.',true);
 });
-const start=(location.hash.match(/\d{2,6}/)||[])[0];
+const start=(location.hash.match(/\d{2,6}/)||[])[0];curStep=Number((location.hash.match(/\.([1-4])$/)||[])[1])||1;
+window.addEventListener('beforeprint',buildPrint);
 ready.then(()=>run(start||'541611'));
 </script>
 </body>

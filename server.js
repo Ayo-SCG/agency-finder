@@ -102,6 +102,14 @@ const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 11);
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const cleanEmail = (s) => String(s || '').trim().toLowerCase().slice(0, 200);
 const cleanText = (s, n) => String(s || '').trim().slice(0, n);
+function cleanFields(f) {
+  const out = {};
+  if (!f || typeof f !== 'object' || Array.isArray(f)) return out;
+  for (const k of Object.keys(f).slice(0, 12)) {
+    if (/^[a-z]{1,12}$/.test(k) && (typeof f[k] === 'string' || typeof f[k] === 'number')) out[k] = String(f[k]).slice(0, 300);
+  }
+  return out;
+}
 const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 
 function readCookie(req, name) {
@@ -301,6 +309,7 @@ app.put('/api/list', needUser, async (req, res, next) => {
       key: cleanText(it.key, 400), kind: cleanText(it.kind, 40), name: cleanText(it.name, 400),
       detail: cleanText(it.detail, 800), link: /^https:\/\//.test(String(it.link || '')) ? cleanText(it.link, 600) : '',
       note: String(it.note || '').slice(0, 4000),
+      f: cleanFields(it.f),
     })) : [];
     const data = { items, notes: String(b.notes || '').slice(0, 20000) };
     await q(

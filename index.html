@@ -223,7 +223,7 @@ nav.steps b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--teal-de
         <div class="field" style="flex:0 0 auto;justify-content:flex-end"><button class="go" id="cxGo" type="button">Find contracts</button></div>
       </div>
       <label class="chk"><input type="checkbox" id="cxOpt"> Also show contracts whose option years run past my window</label>
-      <p class="hint" id="cxMeta" role="status" aria-live="polite">Pick your agencies, then choose Find contracts.</p>
+      <p class="hint" id="cxMeta" role="status" aria-live="polite">Pick your agencies, then choose Find contracts. Each contract shows its last solicitation number and a link to open that solicitation.</p>
       <ol class="opps" id="cxList"></ol>
       <button class="more" id="cxMore" type="button" hidden>Check more contracts</button>
       <div class="nextstep"><a href="#mine">Next step: build your target list</a></div>
@@ -268,7 +268,7 @@ const now=new Date();
 const LAST_FY=now.getMonth()>=9?now.getFullYear():now.getFullYear()-1;
 let DATA='https://raw.githubusercontent.com/Ayo-SCG/agency-finder/data/opps/';
 let seq=0,sugTimer=null,lastSugg=[];
-let oppIndex=null,opps=[],oShown=25;
+let oppIndex=null,opps=[],oShown=25,oWhen='';
 let curCode='',curFy='',mine={items:[],notes:''},storeOK=true,clearArmed=false;
 const keyOf=(k,n)=>k+'|'+n+'|'+(k==='Opportunity'?'':curCode);
 function svBtn(kind,name,detail,link){const on=mine.items.some(i=>i.key===keyOf(kind,name));
@@ -285,7 +285,7 @@ function track(type,detail){if(SERVER)fetch('/api/event',{method:'POST',headers:
 function storeNote(){if(SERVER){$('mStore').textContent=storeOK?'Your list is saved to your account. It will be here when you sign in on any phone or computer.':'Your list could not be saved just now. Check your internet connection. Print or copy it before you leave.';return;}
   $('mStore').textContent=storeOK?'Your list is saved on this device and in this browser only. It will not appear on another phone or computer, so print or copy it before you leave.':'This browser is not saving data, so your list will clear when you close the page. Print or copy it before you leave.';}
 function renderMine(){
-  $('mList').innerHTML=mine.items.map((it,i)=>'<li><span class="hd"><span class="pill">'+esc(it.kind)+'</span><b>'+(it.link?'<a href="'+esc(it.link)+'" target="_blank" rel="noopener">'+esc(it.name)+'</a>':esc(it.name))+'</b><button type="button" class="rm" data-i="'+i+'">Remove</button></span>'+(it.detail?'<span class="dt">'+esc(it.detail)+'</span>':'')+'<textarea data-i="'+i+'" aria-label="Notes for '+esc(it.name)+'" placeholder="My notes">'+esc(it.note||'')+'</textarea><div class="pnote">'+esc(it.note||'')+'</div></li>').join('');
+  $('mList').innerHTML=mine.items.map((it,i)=>'<li><span class="hd"><span class="pill">'+esc(it.kind)+'</span><b>'+(it.link?'<a href="'+esc(it.link)+'" target="_blank" rel="noopener">'+esc(it.name)+'</a>':esc(it.name))+'</b><button type="button" class="rm" data-i="'+i+'">Remove</button></span>'+(it.detail?'<span class="dt">'+esc(it.detail).replace(/((?:Last solicitation|Solicitation number) [^,]+)/,'<b style="color:var(--ink)">$1</b>')+'</span>':'')+'<textarea data-i="'+i+'" aria-label="Notes for '+esc(it.name)+'" placeholder="My notes">'+esc(it.note||'')+'</textarea><div class="pnote">'+esc(it.note||'')+'</div></li>').join('');
   $('mLede').hidden=false;$('mNotesP').textContent=mine.notes||'';
   const d=new Date();$('mPrintHead').textContent='Agency Finder target list. Prepared '+MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()+'.';
 }
@@ -304,15 +304,17 @@ function renderOpps(){
     const dl=daysLeft(o.due),who=[o.ag,o.sub,o.off].filter(Boolean).map(title).join('  ·  ');
     let h='<li><a class="t" href="'+esc(o.link)+'" target="_blank" rel="noopener">'+esc(o.t)+'</a>';
     if(who)h+='<span class="who">'+esc(who)+'</span>';
+    if(o.sol)h+='<span class="desc"><b>Solicitation number:</b> '+esc(o.sol)+'</span>';
     h+='<span class="pills">';
     if(o.type)h+='<span class="pill">'+esc(o.type)+'</span>';
     if(o.sa)h+='<span class="pill sa">'+esc(o.sa)+'</span>';
     if(o.st)h+='<span class="pill">'+esc(o.st)+'</span>';
     h+=dl===null?'<span class="pill">No deadline listed</span>':'<span class="pill '+(dl<=7?'soon':'due')+'">Due '+nice(o.due)+' ('+(dl===0?'today':dl===1?'1 day left':dl+' days left')+')</span>';
-    h+=svBtn('Opportunity',o.t,[who,o.type,o.sa,dl===null?'':'Due '+nice(o.due)].filter(Boolean).join(', '),o.link);
+    h+=svBtn('Opportunity',o.t,[o.sol?'Solicitation number '+o.sol:'',who,o.type,o.sa,dl===null?'':'Due '+nice(o.due)].filter(Boolean).join(', '),o.link);
     return h+'</span></li>';}).join('')||'<li><p class="empty">No open notices match these filters.</p></li>';
   $('oMore').hidden=rows.length<=oShown;
-  $('oMore').textContent='Show more ('+Math.max(0,rows.length-oShown)+' left)';
+  $('oMore').textContent='Show the next '+Math.min(25,Math.max(0,rows.length-oShown))+' ('+Math.max(0,rows.length-oShown)+' more not shown yet)';
+  if(opps.length)$('oMeta').textContent=opps.length+' open notices in this code, soonest deadline first.'+(rows.length!==opps.length?' '+rows.length+' match your filters.':'')+' Showing '+Math.min(oShown,rows.length)+' of '+rows.length+'.'+(rows.length>oShown?' Use the button at the bottom of this list to see the rest.':'')+' Refreshed from SAM.gov on '+oWhen+'.';
   return rows.length;
 }
 async function loadOpps(code,my){
@@ -323,12 +325,12 @@ async function loadOpps(code,my){
     if(codes.length>60){if(my===seq)$('oMeta').textContent='Enter a full six digit code to list open opportunities here.';return;}
     const lists=await Promise.all(codes.map(c=>fetch(DATA+c+'.json').then(r=>r.ok?r.json():[]).catch(()=>[])));
     if(my!==seq)return;
-    opps=[].concat.apply([],lists).sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:1);
-    const when=nice(oppIndex.updated);
+    const td=iso(new Date());
+    opps=[].concat.apply([],lists).filter(o=>!o.due||o.due.slice(0,10)>=td).sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:1);
+    const when=nice(oppIndex.updated);oWhen=when;
     if(!opps.length){$('oMeta').textContent='No open notices in this code as of '+when+'. Agencies may still be buying through existing contracts.';return;}
     fillSel('oSA','All set asides',uniq('sa','No set aside'));fillSel('oType','All notice types',uniq('type',''));fillSel('oSt','All states',uniq('st','Not listed'));
     $('oFilters').hidden=false;
-    $('oMeta').textContent=opps.length+' open notices in this code, soonest deadline first. Refreshed from SAM.gov on '+when+'.';
     renderOpps();
   }catch(e){if(my===seq)$('oMeta').textContent='The nightly opportunity list is not available right now. Use the SAM.gov button below.';}
 }
@@ -389,9 +391,11 @@ function cxRow(x){
   h+='<span class="pill">'+money(amt)+' so far'+(ceil>amt&&money(ceil)!==money(amt)?', up to '+money(ceil):'')+'</span>';
   if(sa)h+='<span class="pill sa">'+esc(sa)+'</span>';
   if(offers)h+='<span class="pill">'+offers+(offers===1?' offer':' offers')+' received</span>';
-  h+='</span><span class="links">';
+  h+='</span>';
+  if(sol)h+='<span class="desc"><b>Last solicitation number:</b> '+esc(sol)+'</span>';
+  h+='<span class="links">';
   if(sol){const k='sfm%5BsimpleSearch%5D%5BkeywordTags%5D%5B0%5D%5B';
-    h+='<a class="solx" data-s="'+esc(sol)+'" target="_blank" rel="noopener" href="https://sam.gov/search/?index=opp&page=1&pageSize=25&sort=-modifiedDate&sfm%5BsimpleSearch%5D%5BkeywordRadio%5D=ALL&'+k+'key%5D='+encodeURIComponent(sol)+'&'+k+'value%5D='+encodeURIComponent(sol)+'&sfm%5Bstatus%5D%5Bis_active%5D=true&sfm%5Bstatus%5D%5Bis_inactive%5D=true">Find the last solicitation on SAM.gov ('+esc(sol)+')</a>';}
+    h+='<a class="solx" data-s="'+esc(sol)+'" target="_blank" rel="noopener" href="https://sam.gov/search/?index=opp&page=1&pageSize=25&sort=-modifiedDate&sfm%5BsimpleSearch%5D%5BkeywordRadio%5D=ALL&'+k+'key%5D='+encodeURIComponent(sol)+'&'+k+'value%5D='+encodeURIComponent(sol)+'&sfm%5Bstatus%5D%5Bis_active%5D=true&sfm%5Bstatus%5D%5Bis_inactive%5D=true">Open the last solicitation on SAM.gov</a>';}
   else h+='<span class="who">No solicitation number was reported for this contract.</span>';
   h+=svBtn('Contract',name,[who,'Current period ends '+nice(end),more?'with all options '+nice(pot):'no option years left',money(amt)+' so far',sa,sol?'Last solicitation '+sol:''].filter(Boolean).join(', '),link);
   return h+'</span></li>';
